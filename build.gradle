@@ -1,12 +1,13 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 version = project.mod_version
 group = 'com.gems'
 base { archivesName = 'gemmod' }
 
-repositories { mavenCentral() }
+repositories {
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

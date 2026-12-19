@@ -12,7 +12,7 @@ public class GemData {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("gemmod.json");
 
     public static class RitualRec { public String gem; public boolean ult; public String dim; public int x, y, z; public long endMillis; public String owner; }
-    public static class AltarRec { public String id; public int x, y, z; public boolean shrine; }
+    public static class AltarRec { public String id; public int x, y, z; public boolean shrine; public boolean refresh; }
 
     /** only ONE of each gem / ultimate may ever be crafted */
     public Set<String> craftedGems = new HashSet<>();
@@ -31,6 +31,9 @@ public class GemData {
         if (INSTANCE.rituals == null) INSTANCE.rituals = new ArrayList<>();
         if (INSTANCE.altars == null) INSTANCE.altars = new HashMap<>();
         if (INSTANCE.mythicsForged == null) INSTANCE.mythicsForged = new HashSet<>();
+        AltarRec legacy = INSTANCE.altars.remove("poison_bow");           // the Poison Bow became the Poison Sword
+        if (legacy != null) { legacy.id = "poison_sword"; legacy.refresh = true; INSTANCE.altars.put("poison_sword", legacy); }
+        if (INSTANCE.mythicsForged.remove("poison_bow")) INSTANCE.mythicsForged.add("poison_sword");
     }
 
     public static void save() {

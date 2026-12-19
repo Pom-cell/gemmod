@@ -17,7 +17,7 @@ import java.util.*;
 public class GemItems {
     public static final Map<Gem, Item> GEMS = new EnumMap<>(Gem.class);
     public static final Map<Gem, Item> ULTIMATES = new EnumMap<>(Gem.class);
-    public static Item SCYTHE, POISON_BOW, POISON_SWORD;
+    public static Item SCYTHE, POISON_SWORD;
 
     private static ResourceKey<Item> key(String path) { return ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(GemMod.ID, path)); }
     private static Item reg(String path, java.util.function.Function<Item.Properties, Item> factory, Item.Properties props) {
@@ -32,7 +32,6 @@ public class GemItems {
         }
         SCYTHE = reg("scythe", Item::new, new Item.Properties().sword(ToolMaterial.NETHERITE, 3.0f, -2.4f)
                 .component(DataComponents.WEAPON, new Weapon(1, 5.0f)));     // sword cooldown, but disables shields like an axe
-        POISON_BOW = reg("poison_bow", BowItem::new, new Item.Properties().durability(384));
         POISON_SWORD = reg("poison_sword", Item::new, new Item.Properties().sword(ToolMaterial.DIAMOND, 3.0f, -2.4f));
     }
 
@@ -46,12 +45,6 @@ public class GemItems {
         ItemStack s = new ItemStack(SCYTHE);
         ench(l, s, Enchantments.SHARPNESS, 5); ench(l, s, Enchantments.FIRE_ASPECT, 2); ench(l, s, Enchantments.SWEEPING_EDGE, 3);
         ench(l, s, Enchantments.LOOTING, 3); ench(l, s, Enchantments.UNBREAKING, 3); ench(l, s, Enchantments.MENDING, 1);
-        return s;
-    }
-    public static ItemStack makePoisonBow(ServerLevel l) {
-        ItemStack s = new ItemStack(POISON_BOW);
-        ench(l, s, Enchantments.POWER, 5); ench(l, s, Enchantments.PUNCH, 2); ench(l, s, Enchantments.FLAME, 1);
-        ench(l, s, Enchantments.INFINITY, 1); ench(l, s, Enchantments.UNBREAKING, 3); ench(l, s, Enchantments.MENDING, 1);
         return s;
     }
     /** max sword enchants without Knockback II */

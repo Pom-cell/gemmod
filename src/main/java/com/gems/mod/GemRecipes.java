@@ -26,6 +26,6 @@ public class GemRecipes {
         ULTIMATE.put("nova", new String[]{"diamond_block", "diamond_block", "diamond_block", "diamond_block", "purple_wool", "diamond_block", "diamond_block", "diamond_block", "diamond_block"});
         ULTIMATE.put("relic", new String[]{"diamond_block", "diamond_block", "diamond_block", "diamond_block", "yellow_wool", "diamond_block", "diamond_block", "diamond_block", "diamond_block"});
         MYTHIC.put("scythe", new String[][]{{"iron_block", "2"}, {"netherite_sword", "2"}, {"emerald_block", "2"}, {"oak_log", "1"}, {"nether_star", "1"}, {"netherite_spear", "1"}});
-        MYTHIC.put("poison_bow", new String[][]{{"gold_block", "2"}, {"emerald_block", "2"}, {"bow", "1"}, {"diamond_sword", "1"}, {"arrow", "1"}, {"poisonous_potato", "4"}});
+        MYTHIC.put("poison_sword", new String[][]{{"gold_block", "2"}, {"emerald_block", "2"}, {"bow", "1"}, {"diamond_sword", "1"}, {"arrow", "1"}, {"poisonous_potato", "4"}});
     }
 }

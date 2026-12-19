@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
@@ -48,7 +49,7 @@ public class Events {
     static void iceClick(ServerPlayer p, ItemStack consume) {
         if (consume != null && !p.isCreative()) consume.shrink(1);
         int n = Math.min(20, Flags.inc(p, "ice_clicks"));
-        p.sendSystemMessage(Component.literal("Ice Touch: " + n + "/20 (" + (n >= 10 ? 40 : n >= 5 ? 10 : 0) + "% freeze chance)"), true);
+        p.sendSystemMessage(Gem.CRYO.text("Ice Touch: " + n + "/20 (" + (n >= 10 ? 40 : n >= 5 ? 10 : 0) + "% freeze chance)"), true);
     }
 
     private static void passive(ServerPlayer p, Holder<MobEffect> e, int amp) {
@@ -58,6 +59,8 @@ public class Events {
     // ---------------------------------------------------------------- registration
     public static void register() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (entity instanceof ServerPlayer v0 && source.getEntity() instanceof ServerPlayer a0 && !source.is(DamageTypes.SONIC_BOOM)
+                    && Flags.active(v0, "nohit:" + a0.getUUID())) return false;                         // Body Poison: weapon hits are blocked
             if (!(entity instanceof ServerPlayer v)) return true;
             Gem g = held(v);
             if (g == Gem.WHIRLWIND && source.is(DamageTypeTags.IS_FALL)) return false;                 // no fall damage
@@ -72,7 +75,7 @@ public class Events {
                         Flags.clear(v, "bubble");
                         ServerLevel l = v.level();
                         a.hurtServer(l, l.damageSources().playerAttack(v), 4f);                         // 2 hearts to the last crit dealer
-                        Fx.p(l, ParticleTypes.BUBBLE_POP, v.getX(), v.getY() + 1, v.getZ(), 60, 1, 1, 1, .1);
+                        Fx.ring(l, v.position(), ParticleTypes.BUBBLE_POP, 50, 1.8, 3.5, 0.2, 2.2);
                     }
                 }
                 return false;
@@ -91,10 +94,7 @@ public class Events {
             }
             ItemStack main = a.getMainHandItem();
             if (main.is(GemItems.SCYTHE) && RNG.nextInt(100) < 5) victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
-            if (a.getInventory().contains(s -> s.is(GemItems.POISON_BOW)) && RNG.nextInt(100) < 6) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0));
-            if (main.is(GemItems.POISON_SWORD) && Flags.active(a, "poisonsword")) {
-                if (Flags.inc(a, "sword_hits") % 2 == 0 && RNG.nextInt(100) < 30) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 1));
-            }
+            if (main.is(GemItems.POISON_SWORD) && RNG.nextInt(100) < 30) victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
             if (Flags.active(a, "dualwield") && RNG.nextInt(100) < 10) {                               // web on the enemy's feet
                 var pos = victim.blockPosition(); ServerLevel l = a.level();
                 if (l.getBlockState(pos).isAir()) { l.setBlock(pos, Blocks.COBWEB.defaultBlockState(), 3);
@@ -110,6 +110,10 @@ public class Events {
         // Dual Wield: every swing is a critical hit while the ability lasts (vanilla crit rules need a falling,
         // non-sprinting attacker, so we fake that for the single swing and restore it at the end of the tick)
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (player instanceof ServerPlayer p0 && entity instanceof ServerPlayer v0 && Flags.active(v0, "nohit:" + p0.getUUID())) {
+                Abilities.msg(p0, "You can't swing at them right now!");
+                return InteractionResult.FAIL;                                                          // Body Poison: no swinging at the user
+            }
             if (player instanceof ServerPlayer p && Flags.active(p, "dualwield") && entity instanceof LivingEntity) {
                 boolean sprinting = p.isSprinting();
                 var oldFall = p.fallDistance;
@@ -170,8 +174,6 @@ public class Events {
                     if (g == Gem.BLOOD && !hp.hasModifier(BLOOD_HEARTS)) hp.addTransientModifier(new AttributeModifier(BLOOD_HEARTS, 4.0, AttributeModifier.Operation.ADD_VALUE));
                     if (g != Gem.BLOOD && hp.hasModifier(BLOOD_HEARTS) && !Flags.active(p, "bloodmoon")) hp.removeModifier(BLOOD_HEARTS);
                 }
-                // poison sword that outlived its ability (restart / death) turns back into the bow
-                if (!Flags.active(p, "poisonsword")) Mythics.revertSword(p);
             }
             // golden-apple effect extensions (Nova +2s, Relic Relish +5s)
             int bonus = (g == Gem.NOVA ? 40 : 0) + (Flags.active(p, "relish") ? 100 : 0);

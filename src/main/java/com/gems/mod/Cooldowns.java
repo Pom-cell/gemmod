@@ -19,10 +19,13 @@ public class Cooldowns {
     }
 
     public static void start(ServerPlayer p, String key, String label, int seconds) {
+        start(p, key, Component.literal(label + " cooldown"), BossEvent.BossBarColor.WHITE, seconds);
+    }
+
+    public static void start(ServerPlayer p, String key, Component title, BossEvent.BossBarColor color, int seconds) {
         long now = p.level().getServer().getTickCount();
         long total = seconds * 20L;
-        ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.literal(label + " cooldown"),
-                BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+        ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), title, color, BossEvent.BossBarOverlay.PROGRESS);
         bar.addPlayer(p);
         ACTIVE.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).put(key, new Entry(bar, now + total, total));
     }

@@ -54,7 +54,7 @@ public class RecipesMenu extends AbstractContainerMenu {
                 m.set(slot++, named(new ItemStack(GemItems.GEMS.get(g)), g.display + " Gem - click for recipe"), () -> openGem(p, g, false));
             }
             m.set(21, named(new ItemStack(GemItems.SCYTHE), "The Scythe (mythic)"), () -> openMythic(p, "scythe"));
-            m.set(23, named(new ItemStack(GemItems.POISON_BOW), "Poison Bow (mythic)"), () -> openMythic(p, "poison_bow"));
+            m.set(23, named(new ItemStack(GemItems.POISON_SWORD), "Poison Sword (mythic)"), () -> openMythic(p, "poison_sword"));
         });
     }
 
@@ -70,10 +70,10 @@ public class RecipesMenu extends AbstractContainerMenu {
     }
 
     static void openMythic(ServerPlayer p, String id) {
-        open(p, (id.equals("scythe") ? "The Scythe" : "Poison Bow") + " - altar ingredients", m -> {
+        open(p, (id.equals("scythe") ? "The Scythe" : "Poison Sword") + " - altar ingredients", m -> {
             int slot = 10;
             for (String[] e : GemRecipes.MYTHIC.get(id)) m.set(slot++, vanilla(e[0], Integer.parseInt(e[1])), null);
-            m.set(22, new ItemStack(id.equals("scythe") ? GemItems.SCYTHE : GemItems.POISON_BOW), null);
+            m.set(22, new ItemStack(id.equals("scythe") ? GemItems.SCYTHE : GemItems.POISON_SWORD), null);
             m.set(18, named(new ItemStack(Items.ARROW), "Back"), () -> openMain(p));
         });
     }

@@ -3,6 +3,8 @@ package com.gems.mod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,9 +68,13 @@ public class Rituals {
         r.rec.gem = gem.id(); r.rec.ult = ult; r.rec.dim = level.dimension().toString(); r.rec.x = pos.getX(); r.rec.y = pos.getY(); r.rec.z = pos.getZ();
         r.rec.endMillis = endMillis; r.rec.owner = owner;
         GemData.INSTANCE.rituals.add(r.rec); GemData.save();
-        r.bar = new ServerBossEvent(UUID.randomUUID(), title(r), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+        r.bar = new ServerBossEvent(UUID.randomUUID(), title(r), gem.barColor, BossEvent.BossBarOverlay.PROGRESS);
         ACTIVE.add(r);
-        if (announce) level.getServer().getPlayerList().broadcastSystemMessage(Component.literal(
+        if (announce) for (ServerPlayer sp : level.getServer().getPlayerList().getPlayers()) {       // loud sound for EVERYONE
+            sp.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 1.0f, 1.0f);
+            sp.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1.0f, 1.0f);
+        }
+        if (announce) level.getServer().getPlayerList().broadcastSystemMessage(gem.text(
             owner + " started a ritual for the " + gem.display + (ult ? " Ultimate" : " Gem") + " at "
             + pos.getX() + " " + pos.getY() + " " + pos.getZ() + "!"), false);
     }
@@ -85,7 +91,7 @@ public class Rituals {
 
     private static Component title(Ritual r) {
         long s = Math.max(0, (r.endMillis - System.currentTimeMillis()) / 1000);
-        return Component.literal(String.format("Ritual: %s %s | X %d Y %d Z %d | %d:%02d",
+        return r.gem.text(String.format("Ritual: %s %s | X %d Y %d Z %d | %d:%02d",
             r.gem.display, r.ultimate ? "Ultimate" : "Gem", r.pos.getX(), r.pos.getY(), r.pos.getZ(), s / 60, s % 60));
     }
 

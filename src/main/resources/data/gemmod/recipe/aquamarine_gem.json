@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA",
+    "CDC",
+    "ABA"
+  ],
+  "key": {
+    "A": "minecraft:diamond_block",
+    "B": "minecraft:iron_block",
+    "C": "minecraft:prismarine",
+    "D": "minecraft:trident"
+  },
+  "result": {
+    "id": "gemmod:aquamarine_gem",
+    "count": 1
+  }
+}

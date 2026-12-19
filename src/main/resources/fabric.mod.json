@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "gemmod",
+  "version": "${version}",
+  "name": "Gem PvP",
+  "description": "Gems with abilities, rituals, trust and mythic weapons.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.gems.mod.GemMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "gemmod.mixins.json"
+  ]
+}

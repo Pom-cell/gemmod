@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABC",
+    "DED",
+    "CBA"
+  ],
+  "key": {
+    "A": "minecraft:breeze_rod",
+    "B": "minecraft:iron_chain",
+    "C": "minecraft:feather",
+    "D": "minecraft:quartz_block",
+    "E": "minecraft:heavy_core"
+  },
+  "result": {
+    "id": "gemmod:whirlwind_gem",
+    "count": 1
+  }
+}

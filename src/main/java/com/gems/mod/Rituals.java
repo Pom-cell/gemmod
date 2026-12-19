@@ -3,8 +3,6 @@ package com.gems.mod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -70,9 +68,9 @@ public class Rituals {
         GemData.INSTANCE.rituals.add(r.rec); GemData.save();
         r.bar = new ServerBossEvent(UUID.randomUUID(), title(r), gem.barColor, BossEvent.BossBarOverlay.PROGRESS);
         ACTIVE.add(r);
-        if (announce) for (ServerPlayer sp : level.getServer().getPlayerList().getPlayers()) {       // loud sound for EVERYONE
-            sp.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 1.0f, 1.0f);
-            sp.playNotifySound(SoundEvents.END_PORTAL_SPAWN, SoundSource.MASTER, 1.0f, 1.0f);
+        if (announce) {                                             // world events: every player hears them at full volume, any distance
+            level.globalLevelEvent(1023, pos, 0);                   // Wither spawn
+            level.globalLevelEvent(1038, pos, 0);                   // End portal opens
         }
         if (announce) level.getServer().getPlayerList().broadcastSystemMessage(gem.text(
             owner + " started a ritual for the " + gem.display + (ult ? " Ultimate" : " Gem") + " at "

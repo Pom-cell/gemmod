@@ -93,7 +93,7 @@ public class Events {
             }
             if (Flags.active(a, "chipper")) for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
                 ItemStack st = victim.getItemBySlot(s);
-                if (!st.isEmpty() && st.isDamageableItem()) st.hurtAndBreak(2, a.level(), victim, item -> {});
+                if (!st.isEmpty() && st.isDamageableItem()) st.hurtAndBreak(2, a.level(), null, item -> {});
             }
             if (Flags.active(a, "supernova") && victim instanceof ServerPlayer && isCrit(a)) Abilities.supernovaCrit(a);
         });
@@ -122,7 +122,7 @@ public class Events {
             return InteractionResult.PASS;
         });
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-            if (player instanceof ServerPlayer p && p.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND && entity.getTags().contains("gemmod_altar"))
+            if (player instanceof ServerPlayer p && p.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND && Mythics.isAltarBlock(entity.blockPosition()))
                 return Mythics.tryForge(p, entity.blockPosition());
             return InteractionResult.PASS;
         });

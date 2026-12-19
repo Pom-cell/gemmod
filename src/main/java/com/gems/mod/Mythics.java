@@ -142,7 +142,7 @@ public class Mythics {
         l.setBlock(base.above(3), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState(), 3);
         ItemStack show = id.equals("scythe") ? new ItemStack(GemItems.SCYTHE) : new ItemStack(GemItems.POISON_BOW);
         ItemEntity ie = new ItemEntity(l, base.getX() + .5, base.getY() + 4.4, base.getZ() + .5, show);
-        ie.setNoGravity(true); ie.setUnlimitedLifetime(); ie.setPickUpDelay(32767); ie.setInvulnerable(true);
+        ie.setNoGravity(true); ie.setUnlimitedLifetime(); ie.setPickUpDelay(32767);
         ie.setDeltaMovement(Vec3.ZERO); ie.addTag("gemmod_altar");
         l.addFreshEntity(ie);
 
@@ -152,7 +152,7 @@ public class Mythics {
         lines.add("§7Crouch + right-click the pillar");
         for (int i = 0; i < lines.size(); i++) {
             ArmorStand as = new ArmorStand(l, base.getX() + .5, base.getY() + 5.0 + (lines.size() - 1 - i) * 0.27, base.getZ() + .5);
-            as.setInvisible(true); as.setNoGravity(true); as.setInvulnerable(true);
+            as.setInvisible(true); as.setNoGravity(true);
             as.setCustomName(Component.literal(lines.get(i))); as.setCustomNameVisible(true); as.addTag("gemmod_altar");
             l.addFreshEntity(as);
         }
@@ -188,7 +188,7 @@ public class Mythics {
             }
         }
         ItemStack out = a.id.equals("scythe") ? GemItems.makeScythe(p.level()) : GemItems.makePoisonBow(p.level());
-        if (!p.getInventory().add(out)) p.drop(out, false);
+        if (!p.getInventory().add(out)) p.level().addFreshEntity(new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), out));
         GemData.INSTANCE.mythicsForged.add(a.id); GemData.save();
         p.level().sendParticles(ParticleTypes.END_ROD, a.x + .5, a.y + 4.4, a.z + .5, 80, .5, .5, .5, .2);
         p.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(p.getName().getString() + " claimed the mythic " + (a.id.equals("scythe") ? "Scythe" : "Poison Bow") + "!"), false);

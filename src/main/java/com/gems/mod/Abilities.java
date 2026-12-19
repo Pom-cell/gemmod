@@ -6,6 +6,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,6 +45,9 @@ public class Abilities {
         return 1;
     }
 
+    /** push a velocity change to the client */
+    static void sync(ServerPlayer t) { t.connection.send(new ClientboundSetEntityMotionPacket(t)); }
+
     static void msg(ServerPlayer p, String s) { p.sendSystemMessage(Component.literal(s), true); }
 
     private static boolean run(Gem g, int slot, ServerPlayer p) {
@@ -80,7 +84,7 @@ public class Abilities {
     }
     static void sphere(ServerLevel l, Vec3 c, double r, ParticleOptions o, int n) {
         for (int i = 0; i < n; i++) {
-            double u = l.random.nextDouble() * 2 - 1, th = l.random.nextDouble() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+            double u = l.getRandom().nextDouble() * 2 - 1, th = l.getRandom().nextDouble() * Math.PI * 2, s = Math.sqrt(1 - u * u);
             l.sendParticles(o, c.x + r * s * Math.cos(th), c.y + r * u, c.z + r * s * Math.sin(th), 1, 0, 0, 0, 0);
         }
     }
@@ -93,7 +97,7 @@ public class Abilities {
     static void armorDamage(net.minecraft.world.entity.LivingEntity t, ServerLevel l, int amount) {
         for (EquipmentSlot s : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack st = t.getItemBySlot(s);
-            if (!st.isEmpty() && st.isDamageableItem()) st.hurtAndBreak(amount, l, t, i -> {});
+            if (!st.isEmpty() && st.isDamageableItem()) st.hurtAndBreak(amount, l, null, i -> {});
         }
     }
     static ServerPlayer byId(ServerLevel l, UUID id) { return l.getServer().getPlayerList().getPlayer(id); }
@@ -133,7 +137,7 @@ public class Abilities {
             for (UUID u : trapped) {
                 ServerPlayer t = byId(l, u); if (t == null) continue;
                 Vec3 d = t.position().add(0, 1, 0).subtract(c); double dist = d.length();
-                if (dist > 9.2) { Vec3 in = c.add(d.scale(8.8 / dist)).subtract(0, 1, 0); t.teleportTo(in.x, in.y, in.z); t.setDeltaMovement(Vec3.ZERO); t.hurtMarked = true; }
+                if (dist > 9.2) { Vec3 in = c.add(d.scale(8.8 / dist)).subtract(0, 1, 0); t.teleportTo(in.x, in.y, in.z); t.setDeltaMovement(Vec3.ZERO); sync(t); }
             }
         }, null);
         return true;
@@ -201,7 +205,7 @@ public class Abilities {
         Scheduler.repeat(1, 120, i -> {
             ServerPlayer x = byId(l, id); if (x == null) return;
             if (x.position().distanceToSqr(at) > 0.01) x.teleportTo(at.x, at.y, at.z);
-            x.setDeltaMovement(Vec3.ZERO); x.hurtMarked = true;
+            x.setDeltaMovement(Vec3.ZERO); sync(x);
             x.setTicksFrozen(x.getTicksRequiredToFreeze() + 5);
             for (double y = 0; y < 2.4; y += .3) l.sendParticles(ice, at.x, at.y + y, at.z, 4, .45, 0, .45, 0);
             l.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 1, at.z, 3, .5, 1, .5, 0);
@@ -231,7 +235,7 @@ public class Abilities {
         Vec3 c = Vec3.atCenterOf(o);
         Scheduler.repeat(2, 100, i -> {
             for (ServerPlayer t : enemies(p, c, 9)) {
-                Vec3 m = t.getDeltaMovement(); t.setDeltaMovement(m.x * .5, -0.5, m.z * .5); t.hurtMarked = true;
+                Vec3 m = t.getDeltaMovement(); t.setDeltaMovement(m.x * .5, -0.5, m.z * .5); sync(t);
             }
         }, () -> saved.forEach((q, s) -> { if (l.getBlockState(q).is(Blocks.WATER)) l.setBlock(q, s, 3); }));
         return true;
@@ -269,9 +273,9 @@ public class Abilities {
         ServerLevel l = p.level(); l.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 1, p.getZ(), 80, 1, 1, 1, .3);
         for (ServerPlayer t : enemiesNear(p, 6)) {
             Vec3 away = t.position().subtract(p.position()).multiply(1, 0, 1); away = away.lengthSqr() < 1e-4 ? p.getLookAngle().multiply(1, 0, 1) : away.normalize();
-            t.setDeltaMovement(away.x * 1.6, 0.4, away.z * 1.6); t.hurtMarked = true;
+            t.setDeltaMovement(away.x * 1.6, 0.4, away.z * 1.6); sync(t);
             Vec3 fa = away; UUID id = t.getUUID();
-            Scheduler.later(6, () -> { ServerPlayer x = byId(l, id); if (x != null) { x.setDeltaMovement(0, 1.9, 0); x.hurtMarked = true; } });
+            Scheduler.later(6, () -> { ServerPlayer x = byId(l, id); if (x != null) { x.setDeltaMovement(0, 1.9, 0); sync(x); } });
         }
         return true;
     }
@@ -287,7 +291,7 @@ public class Abilities {
             for (ServerPlayer t : enemies(p, c.add(0, 5, 0), 10.5)) {
                 double ang = i * 0.3, tx = c.x + Math.cos(ang) * 2.5, tz = c.z + Math.sin(ang) * 2.5, ty = c.y + 6;
                 t.setDeltaMovement((tx - t.getX()) * .25, (ty - t.getY()) * .25, (tz - t.getZ()) * .25);
-                t.hurtMarked = true; t.fallDistance = 0;
+                sync(t); t.fallDistance = 0;
                 if (i % 20 == 0) hurt(p, t, 1f);
                 if (i % 40 == 0) armorDamage(t, l, 5);
             }
@@ -361,7 +365,7 @@ public class Abilities {
         for (ServerPlayer t : enemies(p, c, 5)) hurt(p, t, 3f);
         l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 4, 1.5, 1, 1.5, 0); sphere(l, c, 5, new DustParticleOptions(0xB040FF, 2f), 120);
         Flags.set(p, "supernova", 600); Flags.reset(p, "nova_crits");
-        ServerBossEvent bar = new ServerBossEvent(Component.literal("SuperNova - crits needed"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
+        ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.literal("SuperNova - crits needed"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
         bar.setProgress(0f); bar.addPlayer(p); NOVA_BARS.put(p.getUUID(), bar);
         Scheduler.repeat(2, 600, i -> {
             if (!Flags.active(p, "supernova")) return;

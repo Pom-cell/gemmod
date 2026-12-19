@@ -66,7 +66,7 @@ public class Rituals {
         r.rec.gem = gem.id(); r.rec.ult = ult; r.rec.dim = level.dimension().toString(); r.rec.x = pos.getX(); r.rec.y = pos.getY(); r.rec.z = pos.getZ();
         r.rec.endMillis = endMillis; r.rec.owner = owner;
         GemData.INSTANCE.rituals.add(r.rec); GemData.save();
-        r.bar = new ServerBossEvent(title(r), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+        r.bar = new ServerBossEvent(UUID.randomUUID(), title(r), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
         ACTIVE.add(r);
         if (announce) level.getServer().getPlayerList().broadcastSystemMessage(Component.literal(
             owner + " started a ritual for the " + gem.display + (ult ? " Ultimate" : " Gem") + " at "

@@ -12,7 +12,7 @@ public class GemData {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("gemmod.json");
 
     public static class RitualRec { public String gem; public boolean ult; public String dim; public int x, y, z; public long endMillis; public String owner; }
-    public static class AltarRec { public String id; public int x, y, z; }
+    public static class AltarRec { public String id; public int x, y, z; public boolean shrine; }
 
     /** only ONE of each gem / ultimate may ever be crafted */
     public Set<String> craftedGems = new HashSet<>();

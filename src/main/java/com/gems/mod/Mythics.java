@@ -116,6 +116,12 @@ public class Mythics {
     public static void ensureAltars(MinecraftServer server) {
         ServerLevel ow = server.overworld();
         for (String id : GemRecipes.MYTHIC.keySet()) if (!GemData.INSTANCE.altars.containsKey(id)) spawnAltar(ow, id);
+        for (GemData.AltarRec a : GemData.INSTANCE.altars.values()) {
+            if (a.shrine) continue;                                   // altars built before shrines existed
+            ow.getChunk(a.x >> 4, a.z >> 4);
+            buildShrine(ow, a.id, new BlockPos(a.x, a.y, a.z));
+            a.shrine = true; GemData.save();
+        }
     }
 
     private static void spawnAltar(ServerLevel l, String id) {
@@ -136,6 +142,7 @@ public class Mythics {
     }
 
     private static void build(ServerLevel l, String id, BlockPos base) {
+        buildShrine(l, id, base);
         l.setBlock(base, Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState(), 3);
         l.setBlock(base.above(1), Blocks.QUARTZ_PILLAR.defaultBlockState(), 3);
         l.setBlock(base.above(2), Blocks.QUARTZ_PILLAR.defaultBlockState(), 3);
@@ -156,9 +163,38 @@ public class Mythics {
             as.setCustomName(Component.literal(lines.get(i))); as.setCustomNameVisible(true); as.addTag("gemmod_altar");
             l.addFreshEntity(as);
         }
-        GemData.AltarRec rec = new GemData.AltarRec(); rec.id = id; rec.x = base.getX(); rec.y = base.getY(); rec.z = base.getZ();
+        GemData.AltarRec rec = new GemData.AltarRec(); rec.id = id; rec.x = base.getX(); rec.y = base.getY(); rec.z = base.getZ(); rec.shrine = true;
         GemData.INSTANCE.altars.put(id, rec); GemData.save();
         GemMod.LOG.info("Mythic altar '{}' built at {} {} {}", id, rec.x, rec.y, rec.z);
+    }
+
+
+    /** Quartz shrine (7x7 platform, 4 lit corner pillars) with a coloured beacon beam next to the altar. */
+    private static void buildShrine(ServerLevel l, String id, BlockPos b) {
+        int y = b.getY(), cx = b.getX(), cz = b.getZ();
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+            BlockPos floor = new BlockPos(cx + dx, y - 1, cz + dz);
+            for (int h = 0; h <= 9; h++) {                                        // clear trees / hills above the platform
+                if (dx == 0 && dz == 0 && h <= 3) continue;                       // keep the altar pillar itself
+                BlockPos q = floor.above(1 + h);
+                if (!l.getBlockState(q).isAir()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+            }
+            l.setBlock(floor, Blocks.SMOOTH_QUARTZ.defaultBlockState(), 3);
+            for (int d = 1; d <= 8; d++) {                                        // no floating edges on slopes
+                BlockPos under = floor.below(d);
+                if (l.getBlockState(under).isAir() || !l.getFluidState(under).isEmpty()) l.setBlock(under, Blocks.QUARTZ_BLOCK.defaultBlockState(), 3);
+                else break;
+            }
+        }
+        for (int sx : new int[]{-3, 3}) for (int sz : new int[]{-3, 3}) {         // corner pillars with lights
+            for (int h = 0; h <= 3; h++) l.setBlock(new BlockPos(cx + sx, y + h, cz + sz), Blocks.QUARTZ_PILLAR.defaultBlockState(), 3);
+            l.setBlock(new BlockPos(cx + sx, y + 4, cz + sz), Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        }
+        for (int dx = 1; dx <= 3; dx++) for (int dz = -1; dz <= 1; dz++)         // beacon base (3x3 iron blocks)
+            l.setBlock(new BlockPos(cx + dx, y - 1, cz + dz), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        l.setBlock(new BlockPos(cx + 2, y, cz), Blocks.BEACON.defaultBlockState(), 3);
+        // coloured glass on top tints the beam: white for the Scythe, purple for the Poison Bow
+        l.setBlock(new BlockPos(cx + 2, y + 1, cz), (id.equals("scythe") ? Blocks.WHITE_STAINED_GLASS : Blocks.PURPLE_STAINED_GLASS).defaultBlockState(), 3);
     }
 
     private static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)); }

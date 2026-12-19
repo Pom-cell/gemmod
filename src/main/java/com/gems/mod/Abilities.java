@@ -85,7 +85,7 @@ public class Abilities {
     static void sphere(ServerLevel l, Vec3 c, double r, ParticleOptions o, int n) {
         for (int i = 0; i < n; i++) {
             double u = l.getRandom().nextDouble() * 2 - 1, th = l.getRandom().nextDouble() * Math.PI * 2, s = Math.sqrt(1 - u * u);
-            l.sendParticles(o, c.x + r * s * Math.cos(th), c.y + r * u, c.z + r * s * Math.sin(th), 1, 0, 0, 0, 0);
+            Fx.p(l, o, c.x + r * s * Math.cos(th), c.y + r * u, c.z + r * s * Math.sin(th), 1, 0, 0, 0, 0);
         }
     }
     static void healArmor(ServerPlayer p, int amount) {
@@ -106,7 +106,7 @@ public class Abilities {
     static boolean nullify(ServerPlayer p) {                       // disable enemy gems in 10 blocks for 6s
         ServerLevel l = p.level(); Vec3 c = p.position().add(0, 1, 0);
         for (ServerPlayer t : enemiesNear(p, 10)) { Cooldowns.disableGems(t, 6); msg(t, "Your gem was nullified!"); }
-        Scheduler.repeat(2, 120, i -> { sphere(l, c, 10, ParticleTypes.SQUID_INK, 40); l.sendParticles(ParticleTypes.SMOKE, p.getX(), p.getY() + 1, p.getZ(), 20, 3, 1, 3, .02);
+        Scheduler.repeat(2, 120, i -> { sphere(l, c, 10, ParticleTypes.SQUID_INK, 40); Fx.p(l, ParticleTypes.SMOKE, p.getX(), p.getY() + 1, p.getZ(), 20, 3, 1, 3, .02);
             for (ServerPlayer t : enemies(p, p.position().add(0, 1, 0), 10)) if (!Cooldowns.gemsDisabled(t)) Cooldowns.disableGems(t, 6 - i / 10); }, null);
         return true;
     }
@@ -114,8 +114,8 @@ public class Abilities {
         ServerLevel l = p.level(); Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         for (double d = 1; d <= 30; d += 0.5) {
             Vec3 pt = eye.add(look.scale(d));
-            l.sendParticles(ParticleTypes.SQUID_INK, pt.x, pt.y, pt.z, 3, .1, .1, .1, 0);
-            l.sendParticles(new DustParticleOptions(0x2A0A4A, 1.6f), pt.x, pt.y, pt.z, 2, .15, .15, .15, 0);
+            Fx.p(l, ParticleTypes.SQUID_INK, pt.x, pt.y, pt.z, 3, .1, .1, .1, 0);
+            Fx.p(l, Fx.dust(0x2A0A4A, 1.6f), pt.x, pt.y, pt.z, 2, .15, .15, .15, 0);
             var hit = enemies(p, pt, 1.3);
             if (!hit.isEmpty()) {
                 ServerPlayer t = hit.get(0);
@@ -133,7 +133,7 @@ public class Abilities {
         for (ServerPlayer t : enemies(p, c, 10)) trapped.add(t.getUUID());
         Scheduler.repeat(1, 300, i -> {
             if (i % 2 == 0) { sphere(l, c, 10, ParticleTypes.PORTAL, 120); sphere(l, c, 10, ParticleTypes.END_ROD, 10);
-                l.sendParticles(ParticleTypes.SQUID_INK, c.x, c.y, c.z, 25, 1.2, 1.2, 1.2, .01); }
+                Fx.p(l, ParticleTypes.SQUID_INK, c.x, c.y, c.z, 25, 1.2, 1.2, 1.2, .01); }
             for (UUID u : trapped) {
                 ServerPlayer t = byId(l, u); if (t == null) continue;
                 Vec3 d = t.position().add(0, 1, 0).subtract(c); double dist = d.length();
@@ -148,8 +148,8 @@ public class Abilities {
         ServerLevel l = p.level(); BlockPos o = p.blockPosition();
         Scheduler.repeat(2, 60, i -> {
             Vec3 c = p.position();
-            l.sendParticles(ParticleTypes.FLAME, c.x, c.y + .3, c.z, 25, 2.5, .6, 2.5, .01);
-            l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + .5, c.z, 6, 2, .8, 2, .01);
+            Fx.p(l, ParticleTypes.FLAME, c.x, c.y + .3, c.z, 25, 2.5, .6, 2.5, .01);
+            Fx.p(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x, c.y + .5, c.z, 6, 2, .8, 2, .01);
             BlockPos b = p.blockPosition();
             for (int x = -5; x <= 5; x++) for (int y = -5; y <= 5; y++) for (int z = -5; z <= 5; z++) {
                 BlockPos q = b.offset(x, y, z);
@@ -161,7 +161,7 @@ public class Abilities {
     static boolean byeBye(ServerPlayer p) {                         // strip an enemy's fire resistance once
         ServerPlayer t = lookTarget(p, 20); if (t == null) return false;
         t.removeEffect(MobEffects.FIRE_RESISTANCE);
-        p.level().sendParticles(ParticleTypes.LARGE_SMOKE, t.getX(), t.getY() + 1, t.getZ(), 25, .3, .6, .3, .02);
+        Fx.p(p.level(), ParticleTypes.LARGE_SMOKE, t.getX(), t.getY() + 1, t.getZ(), 25, .3, .6, .3, .02);
         return true;
     }
     static boolean solarflare(ServerPlayer p) {                     // fire ball, 5 hearts
@@ -171,13 +171,13 @@ public class Abilities {
             if (done[0]) return;
             pos[0] = pos[0].add(dir.scale(0.9));
             Vec3 c = pos[0];
-            l.sendParticles(new DustParticleOptions(0xFF5A00, 2.5f), c.x, c.y, c.z, 25, .5, .5, .5, 0);
-            l.sendParticles(new DustParticleOptions(0xFFC800, 1.8f), c.x, c.y, c.z, 15, .35, .35, .35, 0);
-            l.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 8, .4, .4, .4, .02);
+            Fx.p(l, Fx.dust(0xFF5A00, 2.5f), c.x, c.y, c.z, 25, .5, .5, .5, 0);
+            Fx.p(l, Fx.dust(0xFFC800, 1.8f), c.x, c.y, c.z, 15, .35, .35, .35, 0);
+            Fx.p(l, ParticleTypes.FLAME, c.x, c.y, c.z, 8, .4, .4, .4, .02);
             var hit = enemies(p, c, 1.8);
             if (!hit.isEmpty() || !l.getBlockState(BlockPos.containing(c)).isAir()) {
                 for (ServerPlayer t : enemies(p, c, 2.5)) hurt(p, t, 5f);
-                l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 3, .5, .5, .5, 0);
+                Fx.p(l, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 3, .5, .5, .5, 0);
                 done[0] = true;
             }
         }, null);
@@ -189,12 +189,12 @@ public class Abilities {
         ServerPlayer t = lookTarget(p, 8); if (t == null) return false;
         t.setTicksFrozen(t.getTicksRequiredToFreeze() + 60);
         t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1));
-        p.level().sendParticles(ParticleTypes.SNOWFLAKE, t.getX(), t.getY() + 1, t.getZ(), 30, .4, .6, .4, .05);
+        Fx.p(p.level(), ParticleTypes.SNOWFLAKE, t.getX(), t.getY() + 1, t.getZ(), 30, .4, .6, .4, .05);
         return true;
     }
     static boolean iceTouch(ServerPlayer p) {                       // 15s: right-click packed ice to raise freeze chance
         Flags.set(p, "icetouch", 300); Flags.reset(p, "ice_clicks");
-        msg(p, "Ice Touch active - right-click packed ice (5 = 10%, 10+ = 40%)");
+        msg(p, "Ice Touch (15s): right-click with packed ice in hand, or click packed ice blocks. 5 = 10%, 10+ = 40%");
         return true;
     }
     static boolean absoluteZero(ServerPlayer p) {                   // Absolute 0: frozen in place 6s, can still be hit, can still eat gapples
@@ -207,8 +207,8 @@ public class Abilities {
             if (x.position().distanceToSqr(at) > 0.01) x.teleportTo(at.x, at.y, at.z);
             x.setDeltaMovement(Vec3.ZERO); sync(x);
             x.setTicksFrozen(x.getTicksRequiredToFreeze() + 5);
-            for (double y = 0; y < 2.4; y += .3) l.sendParticles(ice, at.x, at.y + y, at.z, 4, .45, 0, .45, 0);
-            l.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 1, at.z, 3, .5, 1, .5, 0);
+            for (double y = 0; y < 2.4; y += .3) Fx.p(l, ice, at.x, at.y + y, at.z, 4, .45, 0, .45, 0);
+            Fx.p(l, ParticleTypes.SNOWFLAKE, at.x, at.y + 1, at.z, 3, .5, 1, .5, 0);
         }, () -> Flags.clear(t, "frozen"));
         return true;
     }
@@ -248,7 +248,7 @@ public class Abilities {
             if (i % 20 == 0) for (ServerPlayer t : enemies(p, c, 10)) hurt(p, t, 0.5f);          // 0.5 hearts / 2s
         }, () -> {
             Vec3 c = p.position().add(0, 1, 0);
-            sphere(l, c, 10, ParticleTypes.SPLASH, 200); l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 4, 3, 1, 3, 0);
+            sphere(l, c, 10, ParticleTypes.SPLASH, 200); Fx.p(l, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 4, 3, 1, 3, 0);
             for (ServerPlayer t : enemies(p, c, 10)) hurt(p, t, 4f);                              // burst: 4 hearts
         });
         return true;
@@ -264,13 +264,13 @@ public class Abilities {
             for (ServerPlayer t : enemies(p, pt, 2)) if (t.getBoundingBox().inflate(0.4).contains(pt)) { hit = t; dist = Math.max(1, d - 1); break outer; }
         }
         Vec3 dest = start.add(dir.scale(dist));
-        p.level().sendParticles(ParticleTypes.CLOUD, start.x, start.y + 1, start.z, 30, .3, .5, .3, .1);
+        Fx.p(p.level(), ParticleTypes.CLOUD, start.x, start.y + 1, start.z, 30, .3, .5, .3, .1);
         p.teleportTo(dest.x, dest.y, dest.z);
         if (hit != null) hurt(p, hit, 1f);
         return true;
     }
     static boolean windProtection(ServerPlayer p) {                 // knock away ~5 blocks, then launch ~10 up
-        ServerLevel l = p.level(); l.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 1, p.getZ(), 80, 1, 1, 1, .3);
+        ServerLevel l = p.level(); Fx.p(l, ParticleTypes.CLOUD, p.getX(), p.getY() + 1, p.getZ(), 80, 1, 1, 1, .3);
         for (ServerPlayer t : enemiesNear(p, 6)) {
             Vec3 away = t.position().subtract(p.position()).multiply(1, 0, 1); away = away.lengthSqr() < 1e-4 ? p.getLookAngle().multiply(1, 0, 1) : away.normalize();
             t.setDeltaMovement(away.x * 1.6, 0.4, away.z * 1.6); sync(t);
@@ -285,8 +285,8 @@ public class Abilities {
             for (double y = 0; y <= 10; y += 1.0) {
                 double r = 1 + y * 0.45, a = i * 0.35 + y * 0.9;
                 for (int k = 0; k < 3; k++) { double aa = a + k * 2.09;
-                    l.sendParticles(ParticleTypes.CLOUD, c.x + Math.cos(aa) * r, c.y + y, c.z + Math.sin(aa) * r, 1, 0, 0, 0, 0); }
-                if (i % 4 == 0) l.sendParticles(ParticleTypes.POOF, c.x + Math.cos(a) * r, c.y + y, c.z + Math.sin(a) * r, 1, .2, .2, .2, 0);
+                    Fx.p(l, ParticleTypes.CLOUD, c.x + Math.cos(aa) * r, c.y + y, c.z + Math.sin(aa) * r, 1, 0, 0, 0, 0); }
+                if (i % 4 == 0) Fx.p(l, ParticleTypes.POOF, c.x + Math.cos(a) * r, c.y + y, c.z + Math.sin(a) * r, 1, .2, .2, .2, 0);
             }
             for (ServerPlayer t : enemies(p, c.add(0, 5, 0), 10.5)) {
                 double ang = i * 0.3, tx = c.x + Math.cos(ang) * 2.5, tz = c.z + Math.sin(ang) * 2.5, ty = c.y + 6;
@@ -307,14 +307,14 @@ public class Abilities {
         ta.addOrUpdateTransientModifier(new AttributeModifier(STEAL, -4.0, AttributeModifier.Operation.ADD_VALUE));
         pa.addOrUpdateTransientModifier(new AttributeModifier(STEAL, 4.0, AttributeModifier.Operation.ADD_VALUE));
         p.heal(4f);
-        p.level().sendParticles(new DustParticleOptions(0xAA0000, 1.4f), t.getX(), t.getY() + 1, t.getZ(), 30, .4, .6, .4, 0);
+        Fx.p(p.level(), Fx.dust(0xAA0000, 1.4f), t.getX(), t.getY() + 1, t.getZ(), 30, .4, .6, .4, 0);
         Scheduler.later(100, () -> { ta.removeModifier(STEAL); pa.removeModifier(STEAL); });
         return true;
     }
     static boolean bite(ServerPlayer p) {                           // 2 hearts + glowing 6s in 5 blocks, refresh Strength I
         for (ServerPlayer t : enemiesNear(p, 5)) { hurt(p, t, 2f); t.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0)); }
         p.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 20 * 60, 0));
-        p.level().sendParticles(new DustParticleOptions(0xAA0000, 1.5f), p.getX(), p.getY() + 1, p.getZ(), 40, 2, 1, 2, 0);
+        Fx.p(p.level(), Fx.dust(0xAA0000, 1.5f), p.getX(), p.getY() + 1, p.getZ(), 40, 2, 1, 2, 0);
         return true;
     }
     static boolean bloodMoon(ServerPlayer p) {                      // 10s: +2 hearts, enemy Strength removed, explodes at the end
@@ -326,12 +326,12 @@ public class Abilities {
         Scheduler.repeat(2, 200, i -> {
             Vec3 m = p.position().add(0, 2.8, 0);
             for (int k = 0; k < 14; k++) { double a = k / 14.0 * Math.PI * 2;
-                l.sendParticles(new DustParticleOptions(0xB00010, 1.6f), m.x + Math.cos(a) * .5, m.y + Math.sin(a) * .5, m.z, 1, 0, 0, 0, 0); }
+                Fx.p(l, Fx.dust(0xB00010, 1.6f), m.x + Math.cos(a) * .5, m.y + Math.sin(a) * .5, m.z, 1, 0, 0, 0, 0); }
             for (ServerPlayer t : enemies(p, p.position().add(0, 1, 0), 40)) t.removeEffect(MobEffects.STRENGTH);
         }, () -> {
             Vec3 c = p.position().add(0, 1, 0);
-            l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 1.8, c.z, 3, 1, 1, 1, 0);
-            sphere(l, c, 6, new DustParticleOptions(0xB00010, 2f), 150);
+            Fx.p(l, ParticleTypes.EXPLOSION, c.x, c.y + 1.8, c.z, 3, 1, 1, 1, 0);
+            sphere(l, c, 6, Fx.dust(0xB00010, 2f), 150);
             for (ServerPlayer t : enemies(p, c, 6)) { hurt(p, t, 3f); t.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0)); t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1)); }
             pa.removeModifier(id);
         });
@@ -355,7 +355,7 @@ public class Abilities {
                 BlockPos q = b.offset(x, y, z); BlockState s = l.getBlockState(q);
                 if (s.is(Blocks.COBWEB)) { hidden.put(q, s); l.setBlock(q, Blocks.AIR.defaultBlockState(), 3); }
             }
-            if (i % 4 == 0) l.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 10, .4, .7, .4, .1);
+            if (i % 4 == 0) Fx.p(l, ParticleTypes.PORTAL, p.getX(), p.getY() + 1, p.getZ(), 10, .4, .7, .4, .1);
         }, () -> hidden.forEach((q, s) -> { if (l.getBlockState(q).isAir()) l.setBlock(q, s, 3); }));
         return true;
     }
@@ -363,14 +363,14 @@ public class Abilities {
     static boolean supernova(ServerPlayer p) {                      // blast 1 now, blast 2 after 5 crits
         ServerLevel l = p.level(); Vec3 c = p.position().add(0, 1, 0);
         for (ServerPlayer t : enemies(p, c, 5)) hurt(p, t, 3f);
-        l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 4, 1.5, 1, 1.5, 0); sphere(l, c, 5, new DustParticleOptions(0xB040FF, 2f), 120);
+        Fx.p(l, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 4, 1.5, 1, 1.5, 0); sphere(l, c, 5, Fx.dust(0xB040FF, 2f), 120);
         Flags.set(p, "supernova", 600); Flags.reset(p, "nova_crits");
         ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.literal("SuperNova - crits needed"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_6);
         bar.setProgress(0f); bar.addPlayer(p); NOVA_BARS.put(p.getUUID(), bar);
         Scheduler.repeat(2, 600, i -> {
             if (!Flags.active(p, "supernova")) return;
             int n = Flags.count(p, "nova_crits");
-            l.sendParticles(new DustParticleOptions(n >= 3 ? 0xE9B0FF : 0xB040FF, 1f + n * .3f), p.getX(), p.getY() + 1, p.getZ(), 4 + n * 4, .6, .9, .6, 0);
+            Fx.p(l, Fx.dust(n >= 3 ? 0xE9B0FF : 0xB040FF, 1f + n * .3f), p.getX(), p.getY() + 1, p.getZ(), 4 + n * 4, .6, .9, .6, 0);
         }, () -> { Flags.clear(p, "supernova"); var b = NOVA_BARS.remove(p.getUUID()); if (b != null) b.removeAllPlayers(); });
         return true;
     }
@@ -379,7 +379,7 @@ public class Abilities {
         if (bar != null) bar.setProgress(Math.min(1f, n / 5f));
         if (n >= 5) {
             ServerLevel l = p.level(); Vec3 c = p.position().add(0, 1, 0);
-            sphere(l, c, 5, new DustParticleOptions(0xE9B0FF, 2.5f), 250); l.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y, c.z, 5, 2, 1, 2, 0);
+            sphere(l, c, 5, Fx.dust(0xE9B0FF, 2.5f), 250); Fx.p(l, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 5, 2, 1, 2, 0);
             for (ServerPlayer t : enemies(p, c, 5)) hurt(p, t, 5f);
             Flags.clear(p, "supernova"); if (bar != null) { bar.removeAllPlayers(); NOVA_BARS.remove(p.getUUID()); }
         }
@@ -391,9 +391,9 @@ public class Abilities {
         Flags.set(p, "relish", 140); Flags.reset(p, "relish_heal"); msg(p, "Relic Relish: eat a golden apple!"); return true;
     }
     static boolean relicEnchantment(ServerPlayer p) {               // 14s: enemy golden apples fail 45% of the time
-        for (ServerPlayer t : enemiesNear(p, 32)) { Flags.set(t, "unfortune", 280); p.level().sendParticles(ParticleTypes.HAPPY_VILLAGER, t.getX(), t.getY() + 2, t.getZ(), 15, .4, .3, .4, 0); }
+        for (ServerPlayer t : enemiesNear(p, 32)) { Flags.set(t, "unfortune", 280); Fx.p(p.level(), ParticleTypes.HAPPY_VILLAGER, t.getX(), t.getY() + 2, t.getZ(), 15, .4, .3, .4, 0); }
         ServerLevel l = p.level();
-        Scheduler.repeat(5, 280, i -> l.sendParticles(ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.5, p.getZ(), 15, 1, 1, 1, .5), null);
+        Scheduler.repeat(5, 280, i -> Fx.p(l, ParticleTypes.ENCHANT, p.getX(), p.getY() + 1.5, p.getZ(), 15, 1, 1, 1, .5), null);
         return true;
     }
 }

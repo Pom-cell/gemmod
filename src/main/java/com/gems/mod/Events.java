@@ -1,6 +1,7 @@
 package com.gems.mod;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -42,6 +43,14 @@ public class Events {
         return a.fallDistance > 0 && !a.onGround() && !a.onClimbable() && !a.isInWater() && !a.hasEffect(MobEffects.BLINDNESS) && !a.isPassenger();
     }
 
+
+    /** Ice Touch: one "ice click" (optionally consuming the packed ice the player is holding) */
+    static void iceClick(ServerPlayer p, ItemStack consume) {
+        if (consume != null && !p.isCreative()) consume.shrink(1);
+        int n = Math.min(20, Flags.inc(p, "ice_clicks"));
+        p.sendSystemMessage(Component.literal("Ice Touch: " + n + "/20 (" + (n >= 10 ? 40 : n >= 5 ? 10 : 0) + "% freeze chance)"), true);
+    }
+
     private static void passive(ServerPlayer p, Holder<MobEffect> e, int amp) {
         p.addEffect(new MobEffectInstance(e, 40, amp, true, false, true));
     }
@@ -54,7 +63,7 @@ public class Events {
             if (g == Gem.WHIRLWIND && source.is(DamageTypeTags.IS_FALL)) return false;                 // no fall damage
             if (g == Gem.NOVA && source.is(DamageTypeTags.IS_EXPLOSION)) return false;                 // explosion immunity
             if (Flags.active(v, "phase") && source.getEntity() != null && RNG.nextBoolean()) {         // Phase: 50% miss
-                v.level().sendParticles(ParticleTypes.POOF, v.getX(), v.getY() + 1, v.getZ(), 6, .3, .5, .3, .02);
+                Fx.p(v.level(), ParticleTypes.POOF, v.getX(), v.getY() + 1, v.getZ(), 6, .3, .5, .3, .02);
                 return false;
             }
             if (Flags.active(v, "bubble")) {                                                            // Water Bubble
@@ -63,7 +72,7 @@ public class Events {
                         Flags.clear(v, "bubble");
                         ServerLevel l = v.level();
                         a.hurtServer(l, l.damageSources().playerAttack(v), 4f);                         // 2 hearts to the last crit dealer
-                        l.sendParticles(ParticleTypes.BUBBLE_POP, v.getX(), v.getY() + 1, v.getZ(), 60, 1, 1, 1, .1);
+                        Fx.p(l, ParticleTypes.BUBBLE_POP, v.getX(), v.getY() + 1, v.getZ(), 60, 1, 1, 1, .1);
                     }
                 }
                 return false;
@@ -78,7 +87,7 @@ public class Events {
             if (Flags.active(a, "icetouch")) {
                 int n = Flags.count(a, "ice_clicks");
                 int chance = n >= 10 ? 40 : n >= 5 ? 10 : 0;
-                if (RNG.nextInt(100) < chance) { victim.setTicksFrozen(victim.getTicksRequiredToFreeze() + 80); a.level().sendParticles(ParticleTypes.SNOWFLAKE, victim.getX(), victim.getY() + 1, victim.getZ(), 20, .3, .5, .3, .05); }
+                if (RNG.nextInt(100) < chance) { victim.setTicksFrozen(victim.getTicksRequiredToFreeze() + 80); Fx.p(a.level(), ParticleTypes.SNOWFLAKE, victim.getX(), victim.getY() + 1, victim.getZ(), 20, .3, .5, .3, .05); }
             }
             ItemStack main = a.getMainHandItem();
             if (main.is(GemItems.SCYTHE) && RNG.nextInt(100) < 5) victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
@@ -98,9 +107,24 @@ public class Events {
             if (Flags.active(a, "supernova") && victim instanceof ServerPlayer && isCrit(a)) Abilities.supernovaCrit(a);
         });
 
+        // Dual Wield: every swing is a critical hit while the ability lasts (vanilla crit rules need a falling,
+        // non-sprinting attacker, so we fake that for the single swing and restore it at the end of the tick)
+        AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (player instanceof ServerPlayer p && Flags.active(p, "dualwield") && entity instanceof LivingEntity) {
+                boolean sprinting = p.isSprinting();
+                var oldFall = p.fallDistance;
+                p.setSprinting(false);
+                p.setOnGround(false);
+                if (!(oldFall > 0)) p.fallDistance = 1;
+                Scheduler.later(0, () -> { if (sprinting) p.setSprinting(true); p.fallDistance = oldFall; });
+            }
+            return InteractionResult.PASS;
+        });
+
         UseItemCallback.EVENT.register((player, level, hand) -> {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.PASS;
             ItemStack s = player.getItemInHand(hand);
+            if (hand == InteractionHand.MAIN_HAND && s.is(Items.PACKED_ICE) && Flags.active(p, "icetouch")) { iceClick(p, s); return InteractionResult.FAIL; }
             boolean apple = s.is(Items.GOLDEN_APPLE) || s.is(Items.ENCHANTED_GOLDEN_APPLE);
             if (Flags.active(p, "frozen") && !apple) return InteractionResult.FAIL;                    // Absolute 0: can only eat golden apples
             if (apple && Flags.active(p, "unfortune") && RNG.nextInt(100) < 45) {                       // Relic Enchantment
@@ -114,9 +138,10 @@ public class Events {
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (!(player instanceof ServerPlayer p)) return InteractionResult.PASS;
             if (Flags.active(p, "frozen") && p.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.FAIL;  // can't place
-            if (hand == InteractionHand.MAIN_HAND && Flags.active(p, "icetouch") && level.getBlockState(hit.getBlockPos()).is(Blocks.PACKED_ICE)) {
-                int n = Math.min(20, Flags.inc(p, "ice_clicks"));
-                p.sendSystemMessage(Component.literal("Ice Touch: " + n + "/20 (" + (n >= 10 ? 40 : n >= 5 ? 10 : 0) + "% freeze chance)"), true);
+            if (hand == InteractionHand.MAIN_HAND && Flags.active(p, "icetouch")) {
+                ItemStack heldItem = p.getItemInHand(hand);
+                if (heldItem.is(Items.PACKED_ICE)) { iceClick(p, heldItem); return InteractionResult.FAIL; }           // uses up the ice, no placing
+                if (level.getBlockState(hit.getBlockPos()).is(Blocks.PACKED_ICE)) iceClick(p, null);                    // clicking a placed packed ice block
             }
             if (hand == InteractionHand.MAIN_HAND && p.isShiftKeyDown() && Mythics.isAltarBlock(hit.getBlockPos())) return Mythics.tryForge(p, hit.getBlockPos());
             return InteractionResult.PASS;

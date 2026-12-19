@@ -123,8 +123,8 @@ public class Rituals {
                 it.remove(); continue;
             }
             if (Scheduler.now % 4 == 0) {
-                r.level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT, r.pos.getX() + .5, r.pos.getY() + 1.3, r.pos.getZ() + .5, 15, 1.2, .9, 1.2, 0.2);
-                r.level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, r.pos.getX() + .5, r.pos.getY() + 1.0, r.pos.getZ() + .5, 2, .4, .6, .4, 0.02);
+                Fx.p(r.level, net.minecraft.core.particles.ParticleTypes.ENCHANT, r.pos.getX() + .5, r.pos.getY() + 1.3, r.pos.getZ() + .5, 15, 1.2, .9, 1.2, 0.2);
+                Fx.p(r.level, net.minecraft.core.particles.ParticleTypes.END_ROD, r.pos.getX() + .5, r.pos.getY() + 1.0, r.pos.getZ() + .5, 2, .4, .6, .4, 0.02);
             }
             long left = r.endMillis - nowMs;
             if (left <= 0) {

@@ -59,9 +59,9 @@ public class Mythics {
                 if (st[1] >= 10) done[0] = true;
             }
             Vec3 c = cur[0];
-            l.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 1, 0, 0, 0, 0);
-            l.sendParticles(new DustParticleOptions(0xF0F0F0, 1.4f), c.x, c.y, c.z, 6, .25, .25, .25, 0);
-            l.sendParticles(new DustParticleOptions(0x202020, 1.4f), c.x, c.y, c.z, 4, .25, .25, .25, 0);
+            Fx.p(l, ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 1, 0, 0, 0, 0);
+            Fx.p(l, Fx.dust(0xF0F0F0, 1.4f), c.x, c.y, c.z, 6, .25, .25, .25, 0);
+            Fx.p(l, Fx.dust(0x202020, 1.4f), c.x, c.y, c.z, 4, .25, .25, .25, 0);
         }, null);
         return true;
     }
@@ -81,14 +81,14 @@ public class Mythics {
         List<Vec3> path = new ArrayList<>();
         for (double d = 1; d <= 30; d += 1) {
             Vec3 pt = eye.add(look.scale(d)); path.add(pt);
-            l.sendParticles(new DustParticleOptions(0x8A2BE2, 1.5f), pt.x, pt.y, pt.z, 4, .1, .1, .1, 0);
-            l.sendParticles(new DustParticleOptions(0x3CFF3C, 1.0f), pt.x, pt.y, pt.z, 2, .15, .15, .15, 0);
+            Fx.p(l, Fx.dust(0x8A2BE2, 1.5f), pt.x, pt.y, pt.z, 4, .1, .1, .1, 0);
+            Fx.p(l, Fx.dust(0x3CFF3C, 1.0f), pt.x, pt.y, pt.z, 2, .15, .15, .15, 0);
             var hit = Abilities.enemies(p, pt, 1.3);
             if (!hit.isEmpty()) { hit.get(0).addEffect(new MobEffectInstance(MobEffects.POISON, 60, 2)); break; }
             if (!l.getBlockState(BlockPos.containing(pt)).isAir()) break;
         }
         Scheduler.repeat(10, 100, i -> {
-            for (Vec3 pt : path) if (path.indexOf(pt) % 3 == 0) l.sendParticles(ParticleTypes.WITCH, pt.x, pt.y, pt.z, 3, 2.5, 1.5, 2.5, 0);
+            for (Vec3 pt : path) if (path.indexOf(pt) % 3 == 0) Fx.p(l, ParticleTypes.WITCH, pt.x, pt.y, pt.z, 3, 2.5, 1.5, 2.5, 0);
             for (ServerPlayer t : l.getServer().getPlayerList().getPlayers()) {
                 if (t == p || GemMod.isTrusted(p, t) || t.level() != l) continue;
                 for (Vec3 pt : path) if (t.position().add(0, 1, 0).distanceTo(pt) <= 5) { t.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0)); break; }
@@ -190,7 +190,7 @@ public class Mythics {
         ItemStack out = a.id.equals("scythe") ? GemItems.makeScythe(p.level()) : GemItems.makePoisonBow(p.level());
         if (!p.getInventory().add(out)) p.level().addFreshEntity(new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), out));
         GemData.INSTANCE.mythicsForged.add(a.id); GemData.save();
-        p.level().sendParticles(ParticleTypes.END_ROD, a.x + .5, a.y + 4.4, a.z + .5, 80, .5, .5, .5, .2);
+        Fx.p(p.level(), ParticleTypes.END_ROD, a.x + .5, a.y + 4.4, a.z + .5, 80, .5, .5, .5, .2);
         p.level().getServer().getPlayerList().broadcastSystemMessage(Component.literal(p.getName().getString() + " claimed the mythic " + (a.id.equals("scythe") ? "Scythe" : "Poison Bow") + "!"), false);
         return InteractionResult.SUCCESS;
     }

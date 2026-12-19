@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ABA",
+    "AAA"
+  ],
+  "key": {
+    "A": "minecraft:diamond_block",
+    "B": "minecraft:light_blue_wool"
+  },
+  "result": {
+    "id": "gemmod:cryo_ultimate",
+    "count": 1
+  }
+}

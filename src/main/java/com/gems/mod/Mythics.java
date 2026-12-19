@@ -194,7 +194,7 @@ public class Mythics {
             l.setBlock(new BlockPos(cx + dx, y - 1, cz + dz), Blocks.IRON_BLOCK.defaultBlockState(), 3);
         l.setBlock(new BlockPos(cx + 2, y, cz), Blocks.BEACON.defaultBlockState(), 3);
         // coloured glass on top tints the beam: white for the Scythe, purple for the Poison Bow
-        l.setBlock(new BlockPos(cx + 2, y + 1, cz), (id.equals("scythe") ? Blocks.WHITE_STAINED_GLASS : Blocks.PURPLE_STAINED_GLASS).defaultBlockState(), 3);
+        l.setBlock(new BlockPos(cx + 2, y + 1, cz), BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id.equals("scythe") ? "white_stained_glass" : "purple_stained_glass")).defaultBlockState(), 3);
     }
 
     private static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id)); }

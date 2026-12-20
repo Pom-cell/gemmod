@@ -131,14 +131,29 @@ public class Abilities {
         }
         return true;
     }
-    static boolean domain(ServerPlayer p) {                         // Domain Expansion: 10 block dome, enemies trapped 15s
+    /** Domain Expansion: 10 block dome enemies can't leave, a black hole hanging in the middle that hurts them
+     *  (0.5 heart/s, 1 heart/s when close to it) and slows them. Lasts 15s. */
+    static boolean domain(ServerPlayer p) {
         ServerLevel l = p.level(); Vec3 c = p.position().add(0, 1, 0);
+        Vec3 hole = c.add(0, 3.5, 0);                                       // black hole centre (above your head, out of your face)
         Set<UUID> trapped = new HashSet<>();
         for (ServerPlayer t : enemies(p, c, 10)) trapped.add(t.getUUID());
         Scheduler.repeat(1, 300, i -> {
-            if (i % 2 == 0) { sphere(l, c, 10, ParticleTypes.PORTAL, 120); sphere(l, c, 10, ParticleTypes.END_ROD, 10);
+            if (i % 2 == 0) {
+                sphere(l, c, 10, ParticleTypes.PORTAL, 120); sphere(l, c, 10, ParticleTypes.END_ROD, 10);          // the barrier
+                Fx.p(l, Fx.dust(0x050505, 1.8f), hole.x, hole.y, hole.z, 30, .35, .35, .35, 0);                      // dark core
+                for (int k = 0; k < 8; k++) {                                                                       // spinning purple disc
+                    double ang = i * 0.35 + k * 0.785, r = 1.8 + (k % 3) * 0.7;
+                    Fx.p(l, Fx.dust(0x8A2BE2, 0.8f), hole.x + Math.cos(ang) * r, hole.y + 0.1, hole.z + Math.sin(ang) * r, 1, 0, 0, 0, 0);
+                    Fx.p(l, ParticleTypes.PORTAL, hole.x + Math.cos(ang) * r, hole.y, hole.z + Math.sin(ang) * r, 1, 0, 0, 0, 0.2);
                 }
-            for (UUID u : trapped) {
+            }
+            if (i % 10 == 0) for (ServerPlayer t : enemies(p, c, 10)) t.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 30, 1));   // Slowness II
+            if (i % 20 == 0) for (ServerPlayer t : enemies(p, c, 10)) {
+                boolean close = t.position().add(0, 1, 0).distanceTo(hole) <= 4.5;                                  // near the middle
+                hurt(p, t, close ? 1f : 0.5f);
+            }
+            for (UUID u : trapped) {                                                                                // nobody leaves
                 ServerPlayer t = byId(l, u); if (t == null) continue;
                 Vec3 d = t.position().add(0, 1, 0).subtract(c); double dist = d.length();
                 if (dist > 9.2) { Vec3 in = c.add(d.scale(8.8 / dist)).subtract(0, 1, 0); t.teleportTo(in.x, in.y, in.z); t.setDeltaMovement(Vec3.ZERO); sync(t); }
